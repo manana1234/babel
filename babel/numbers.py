@@ -1376,6 +1376,14 @@ def parse_pattern(pattern: NumberPattern | str) -> NumberPattern:
     )
 
 
+def _unescape_literals(text: str) -> str:
+    """Remove single quotes around literal text in a pattern affix.
+
+    Doubled single quotes are replaced with a single quote.
+    """
+    return re.sub(r"'([^']*)'", lambda m: m.group(1) or "'", text)
+
+
 class NumberPattern:
     def __init__(
         self,
@@ -1554,11 +1562,13 @@ class NumberPattern:
                 numbering_system=numbering_system,
             )
 
+        # Unescape quoted literals in the prefix and suffix only; the formatted
+        # number may itself contain apostrophes (e.g. as a group separator).
         retval = ''.join(
             (
-                self.prefix[is_negative],
+                _unescape_literals(self.prefix[is_negative]),
                 number if self.number_pattern != '' else '',
-                self.suffix[is_negative],
+                _unescape_literals(self.suffix[is_negative]),
             ),
         )
 
@@ -1566,10 +1576,6 @@ class NumberPattern:
             retval = retval.replace('¤¤¤', get_currency_name(currency, value, locale))
             retval = retval.replace('¤¤', currency.upper())
             retval = retval.replace('¤', get_currency_symbol(currency, locale))
-
-        # remove single quotes around text, except for doubled single quotes
-        # which are replaced with a single quote
-        retval = re.sub(r"'([^']*)'", lambda m: m.group(1) or "'", retval)
 
         return retval
 

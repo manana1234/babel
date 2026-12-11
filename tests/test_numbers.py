@@ -658,6 +658,20 @@ def test_single_quotes_in_pattern():
     assert numbers.format_decimal(12, "'#'0 o''clock", locale='en') == "#12 o'clock"
 
 
+@pytest.mark.parametrize('locale', ['de_CH', 'fr_CH', 'it_CH'])
+def test_apostrophe_group_separator(locale):
+    # Swiss locales use an ASCII apostrophe as the group separator; separators
+    # in the formatted number must not be treated as pattern quotes (#1559).
+    sep = numbers.get_group_symbol(locale)
+    assert sep == "'"
+    dec = numbers.get_decimal_symbol(locale)
+    assert numbers.format_decimal(1234, locale=locale) == "1'234"
+    assert numbers.format_decimal(1000000, locale=locale) == "1'000'000"
+    assert numbers.format_decimal(1101234.5, locale=locale) == f"1'101'234{dec}5"
+    assert numbers.format_decimal(1234567890, locale=locale) == "1'234'567'890"
+    assert "1'101'234" in numbers.format_currency(1101234.5, 'CHF', locale=locale)
+
+
 def test_format_currency_with_none_locale_with_default(monkeypatch):
     """Test that the default locale is used when locale is None."""
     monkeypatch.setattr(numbers, "LC_MONETARY", "fi_FI")
